@@ -1,0 +1,13 @@
+Pro 07. Virtual-репозиторий
+
+Repository Key: myapp-all
+Package Type: Maven
+Selected Repository: maven-central
+
+Результат скачивания JUnit 4.13.2: HTTP 200.
+
+Если одинаковый файл находится в Local и Remote,
+Artifactory сначала возьмёт его из локального репозитория.
+Это снижает риск подмены внутренних зависимостей
+вредоносными пакетами из внешних источников
+(Dependency Confusion).
