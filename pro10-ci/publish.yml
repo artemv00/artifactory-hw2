@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
@@ -12,24 +15,30 @@ jobs:
 
       - name: Подготовить приложение
         run: |
-          mkdir myapp
+          mkdir -p myapp
           echo "print('hello from CI')" > myapp/main.py
-          echo "${{ github.run_number }}" > myapp/VERSION
+          echo "$GITHUB_RUN_NUMBER" > myapp/VERSION
 
       - name: Упаковать артефакт
-        # 1. ВПИШИТЕ команду упаковки myapp в myapp-<номер>.tar.gz:
-        run: ____
+        run: tar -czf "myapp-${GITHUB_RUN_NUMBER}.tar.gz" -C myapp .
 
       - name: Опубликовать в Artifactory
+        env:
+          ART_URL: ${{ secrets.ART_URL }}
+          ART_USER: ${{ secrets.ART_USER }}
+          ART_PASSWORD: ${{ secrets.ART_PASSWORD }}
         run: |
-          # 2. ВПИШИТЕ флаг curl для загрузки файла:
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-            -u "${{ secrets.ART_USER }}:${{ secrets.ART_PASSWORD }}" \
-            ____ myapp-${{ github.run_number }}.tar.gz \
-            "${{ secrets.ART_URL }}/myapp-local/myapp/${{ github.run_number }}/myapp-${{ github.run_number }}.tar.gz")
-          # 4. ВПИШИТЕ код успешной загрузки:
-          if [ "$CODE" != "____" ]; then
+          set -euo pipefail
+          : "${ART_URL:?Задайте ART_URL в GitHub Secrets}"
+          : "${ART_USER:?Задайте ART_USER в GitHub Secrets}"
+          : "${ART_PASSWORD:?Задайте ART_PASSWORD в GitHub Secrets}"
+          FILE="myapp-${GITHUB_RUN_NUMBER}.tar.gz"
+          CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -u "$ART_USER:$ART_PASSWORD" \
+            -T "$FILE" \
+            "${ART_URL%/}/myapp-local/myapp/$GITHUB_RUN_NUMBER/$FILE")
+          if [ "$CODE" != "201" ]; then
             echo "Публикация не удалась: HTTP $CODE"
             exit 1
           fi
-          echo "Опубликовано, код $CODE"
+          echo "Опубликовано: $FILE (HTTP $CODE)"
