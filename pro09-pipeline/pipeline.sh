@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
-# pipeline.sh — мини-CI/CD: публикация → деплой → проверка
-# Использование: ./pipeline.sh <версия>
+# Pro 9. Запуск из WSL: bash pipeline.sh 1.3.0
 set -euo pipefail
+cd "$(dirname "$0")"
 
-VERSION="${1:?Использование: ./pipeline.sh <версия>}"
+VERSION="${1:?Использование: bash pipeline.sh <версия>}"
 
 echo "=== Этап 1: публикация $VERSION ==="
-# 1. ВПИШИТЕ вызов скрипта публикации из pro02 с передачей версии:
-____
+bash ../pro02-publish/publish.sh "$VERSION"
 
 echo "=== Этап 2: деплой ==="
-# 2. ВПИШИТЕ вызов скрипта деплоя из pro03:
-____
+bash ../pro03-deploy/deploy.sh
 
 echo "=== Этап 3: проверка ==="
-ACTUAL=$(cat ../pro03-deploy/deploy/VERSION)
-# 3. ВПИШИТЕ условие: развёрнутая версия должна равняться запрошенной:
-if ____; then
+ACTUAL=$(tr -d '\r' < ../pro03-deploy/deploy/VERSION)
+if [[ "$ACTUAL" == "$VERSION" ]]; then
   echo "OK: в продуктиве версия $ACTUAL"
 else
-  echo "ПРОВАЛ: просили $VERSION, а развернулась $ACTUAL" >&2
+  echo "Ошибка: запрошена версия $VERSION, развёрнута $ACTUAL" >&2
   exit 1
 fi
